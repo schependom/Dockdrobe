@@ -10,7 +10,7 @@ import ServiceManagement
     /// On by default, the first time the installed app runs. After that it's the person's choice.
     func enableOnFirstRun() {
         let key = "loginItemConfigured"
-        guard Bundle.main.bundlePath == "/Applications/DockSwitch.app",
+        guard Bundle.main.bundlePath == "/Applications/Dockdrobe.app",
               !UserDefaults.standard.bool(forKey: key) else { return }
         UserDefaults.standard.set(true, forKey: key)
         set(true)
@@ -29,6 +29,6 @@ import ServiceManagement
     func refresh() {
         let status = SMAppService.mainApp.status
         isEnabled = status == .enabled
-        if status == .requiresApproval { problem = "Allow DockSwitch in System Settings > General > Login Items." }
+        if status == .requiresApproval { problem = "Allow Dockdrobe in System Settings > General > Login Items." }
     }
 }

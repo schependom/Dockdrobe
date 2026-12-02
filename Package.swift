@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "DockSwitch",
+    name: "Dockdrobe",
     platforms: [.macOS(.v26)],
     targets: [
         .target(name: "DockCore"),
         .executableTarget(
-            name: "DockSwitch",
+            name: "Dockdrobe",
             dependencies: ["DockCore"],
             swiftSettings: [.defaultIsolation(MainActor.self)]
         ),

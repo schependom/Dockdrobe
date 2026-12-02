@@ -5,7 +5,7 @@ import Testing
 /// Runs against a throwaway preferences domain; never touches com.apple.dock.
 @MainActor @Suite(.serialized)
 struct DockCoreTests {
-    let preferences = DockPreferences(domain: "be.visco.dockswitch.tests")
+    let preferences = DockPreferences(domain: "be.visco.dockdrobe.tests")
     let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
 
     static let notes = DockTile.file(URL(filePath: "/System/Applications/Notes.app"))

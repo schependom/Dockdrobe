@@ -1,19 +1,19 @@
-# DockSwitch
+# Dockdrobe
 
 Native macOS app that saves several Docks and switches between them. See `README.md` for what it does and how to install it.
 
 ## Commands
 
 - `swift test`: run the tests. They use a throwaway preferences domain and never touch the real Dock.
-- `./build.sh`: build `build/DockSwitch.app`. Needs full Xcode, because `actool` compiles the icon.
-- `./build.sh --install`: also replace `/Applications/DockSwitch.app`. Ask first, unless the person has said otherwise.
+- `./build.sh`: build `build/Dockdrobe.app`. Needs full Xcode, because `actool` compiles the icon.
+- `./build.sh --install`: also replace `/Applications/Dockdrobe.app`. Ask first, unless the person has said otherwise.
 
-To see a change running, use the `run-dockswitch` skill. It doesn't touch the real Dock or the saved Docks.
+To see a change running, use the `run-dockdrobe` skill. It doesn't touch the real Dock or the saved Docks.
 
 ## Never
 
 - Switch, write or restart the real Dock to test something, unless the person asked for that.
-- Edit or delete `~/Library/Application Support/DockSwitch`. It holds people's saved Docks and backups.
+- Edit or delete `~/Library/Application Support/Dockdrobe`. It holds people's saved Docks and backups.
 - Run a build without `-DataFolder` for testing. It would share that folder with the installed app.
 - Commit a real Dock, `docks.json`, wallpaper, or screenshot of someone's own apps. Use system apps in examples.
 - Commit CLAUDE.local.md, certificates or signing identities. `build.sh` finds the identity in the keychain.
@@ -26,7 +26,7 @@ To see a change running, use the `run-dockswitch` skill. It doesn't touch the re
   - `DockPreferences`: reads and writes the preferences domain, and restarts the Dock.
   - `DockStore`: saved Docks, switching, syncing, backups, files.
   - `DockNaming`: colors and names for new Docks.
-- `Sources/DockSwitch`: the SwiftUI/AppKit app. This target is MainActor by default.
+- `Sources/Dockdrobe`: the SwiftUI/AppKit app. This target is MainActor by default.
 - `Support`: `Info.plist` and `AppIcon.icon` (edit in Icon Composer).
 
 ## How it works, and why

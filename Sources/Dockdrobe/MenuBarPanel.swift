@@ -38,7 +38,7 @@ struct MenuBarPanel: View {
 
             Divider().padding(.vertical, 6)
             Button { NSApp.terminate(nil) } label: {
-                Label("Quit DockSwitch", systemImage: "power").frame(maxWidth: .infinity)
+                Label("Quit Dockdrobe", systemImage: "power").frame(maxWidth: .infinity)
             }
             .buttonStyle(.glass)
             .controlSize(.large)

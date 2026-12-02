@@ -3,11 +3,11 @@ import DockCore
 import SwiftUI
 
 @main
-struct DockSwitchApp: App {
+struct DockdrobeApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("DockSwitch", id: "main") {
+        Window("Dockdrobe", id: "main") {
             ContentView(store: delegate.store, wallpaper: delegate.wallpaper)
                 .frame(minWidth: 860, minHeight: 600)
         }
@@ -53,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // `-DockDomain some.other.domain -DataFolder /path` runs the app without touching the real Dock.
         let defaults = UserDefaults.standard
         let folder = defaults.string(forKey: "DataFolder").map { URL(filePath: $0, directoryHint: .isDirectory) }
-            ?? URL.applicationSupportDirectory.appending(path: "DockSwitch", directoryHint: .isDirectory)
+            ?? URL.applicationSupportDirectory.appending(path: "Dockdrobe", directoryHint: .isDirectory)
         let domain = defaults.string(forKey: "DockDomain") ?? DockPreferences.systemDomain
         return DockStore(folder: folder, preferences: DockPreferences(domain: domain))
     }()

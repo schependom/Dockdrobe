@@ -17,7 +17,7 @@ enum StatusIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "DockSwitch"
+        image.accessibilityDescription = "Dockdrobe"
         return image
     }()
 }

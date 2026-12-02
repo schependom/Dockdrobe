@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleIdentifier</key><string>be.visco.dockswitch</string>
-	<key>CFBundleName</key><string>DockSwitch</string>
-	<key>CFBundleExecutable</key><string>DockSwitch</string>
+	<key>CFBundleIdentifier</key><string>be.visco.dockdrobe</string>
+	<key>CFBundleName</key><string>Dockdrobe</string>
+	<key>CFBundleExecutable</key><string>Dockdrobe</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIconName</key><string>AppIcon</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
