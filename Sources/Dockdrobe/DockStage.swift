@@ -6,29 +6,34 @@ import SwiftUI
 struct DockStage: View {
     let contents: DockContents
     let wallpaper: Wallpaper
-    @State private var cursor: CGPoint?
+    @State private var isInside = false
+    /// Where the Dock is magnified. Kept after the pointer leaves, so it shrinks in place.
+    @State private var focus: CGFloat = 0
+    @State private var isMagnified = false
 
     private static let height: CGFloat = 300
 
     var body: some View {
         GeometryReader { proxy in
-            let model = DockModel(contents: contents, stage: proxy.size, screen: screenSize, cursor: cursor)
             ZStack {
                 WallpaperView(wallpaper: wallpaper).frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                DockView(model: model, settings: contents.settings, revealed: cursor != nil)
+                MagnifyingDock(contents: contents, stage: proxy.size, screen: screenSize, focus: focus,
+                               isMagnified: isMagnified, revealed: isInside, amount: isMagnified ? 1 : 0)
                 if contents.settings.autohide {
                     Text("Hides automatically. Hover to reveal it.")
                         .font(.callout)
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .glassEffect(.regular, in: .capsule)
-                        .opacity(cursor == nil ? 1 : 0)
+                        .opacity(isInside ? 0 : 1)
                 }
             }
             .contentShape(.rect)
             .onContinuousHover { phase in
                 switch phase {
-                case .active(let point): withAnimation(.smooth(duration: 0.14)) { cursor = point }
-                case .ended: withAnimation(.smooth(duration: 0.3)) { cursor = nil }
+                case .active(let point): hover(at: point, in: proxy.size)
+                case .ended:
+                    withAnimation(.smooth(duration: 0.3)) { isInside = false }
+                    withAnimation(.smooth(duration: 0.4)) { isMagnified = false }
                 }
             }
         }
@@ -49,6 +54,17 @@ struct DockStage: View {
             .disabled(wallpaper.isLoading)
             .help("Refresh the background picture")
             .accessibilityLabel("Refresh the background picture")
+        }
+    }
+
+    /// Like the real Dock: it grows and shrinks gently, and in between follows the pointer exactly.
+    private func hover(at point: CGPoint, in size: CGSize) {
+        if !isInside { withAnimation(.smooth(duration: 0.3)) { isInside = true } }
+        let model = DockModel(contents: contents, stage: size, screen: screenSize, focus: focus, amount: isMagnified ? 1 : 0)
+        let newFocus = model.focus(at: point, isMagnified: isMagnified)
+        if let newFocus { focus = newFocus }
+        if (newFocus != nil) != isMagnified {
+            withAnimation(.smooth(duration: newFocus == nil ? 0.4 : 0.35)) { isMagnified = newFocus != nil }
         }
     }
 
@@ -116,7 +132,29 @@ private struct WallpaperView: View {
     }
 }
 
-/// Where every tile goes, including magnification around the cursor.
+/// Lays the Dock out anew for every frame of growing and shrinking.
+private struct MagnifyingDock: View, Animatable {
+    let contents: DockContents
+    let stage: CGSize
+    let screen: CGSize
+    let focus: CGFloat
+    let isMagnified: Bool
+    let revealed: Bool
+    var amount: CGFloat
+
+    var animatableData: CGFloat {
+        get { amount }
+        set { amount = newValue }
+    }
+
+    var body: some View {
+        DockView(
+            model: DockModel(contents: contents, stage: stage, screen: screen, focus: focus, amount: amount),
+            settings: contents.settings, showsLabel: isMagnified, revealed: revealed)
+    }
+}
+
+/// Where every tile goes, magnified around `focus` by `amount`, from 0 to 1.
 struct DockModel {
     enum Content {
         case tile(DockTile), finder, trash, divider
@@ -142,11 +180,14 @@ struct DockModel {
     private(set) var items: [Item]
     private(set) var start: CGFloat = 0
     private(set) var length: CGFloat = 0
+    private let edge: CGFloat
+    private let baseLength: CGFloat
+    private let large: CGFloat
 
     var isVertical: Bool { orientation != .bottom }
     var thickness: CGFloat { tile + padding * 2 }
 
-    init(contents: DockContents, stage: CGSize, screen: CGSize, cursor: CGPoint?) {
+    init(contents: DockContents, stage: CGSize, screen: CGSize, focus: CGFloat, amount: CGFloat) {
         self.stage = stage
         orientation = contents.settings.orientation
         let vertical = contents.settings.orientation != .bottom
@@ -173,21 +214,10 @@ struct DockModel {
         let baseLength = base.reduce(0, +)
         let edge = ((vertical ? stage.height : stage.width) - baseLength) / 2
         let large = contents.settings.magnification ? max(contents.settings.largeSize * scale, tile) : tile
-        let padding = padding, margin = margin
-
-        // The cursor's place along the Dock, if it's close enough to magnify.
-        var focus: CGFloat?
-        if let cursor {
-            let along = vertical ? cursor.y : cursor.x
-            let across: CGFloat = switch contents.settings.orientation {
-            case .bottom: stage.height - cursor.y
-            case .left: cursor.x
-            case .right: stage.width - cursor.x
-            }
-            if across < margin + padding * 2 + max(tile, large * 0.8), along > edge - padding, along < edge + baseLength + padding {
-                focus = min(max(along, edge), edge + baseLength)
-            }
-        }
+        self.edge = edge
+        self.baseLength = baseLength
+        self.large = large
+        let focus = min(max(focus, edge), edge + baseLength)
 
         var position = edge
         var focusOffset: CGFloat = 0
@@ -198,14 +228,14 @@ struct DockModel {
             var factor: CGFloat = 1
             var isDivider = false
             if case .divider = items[index].content { isDivider = true }
-            if let focus, !isDivider {
+            if !isDivider {
                 let distance = min(abs(focus - (position + unit / 2)) / radius, 1)
-                factor = 1 + (large / tile - 1) * pow(cos(distance * .pi / 2), 2)
+                factor = 1 + (large / tile - 1) * amount * pow(cos(distance * .pi / 2), 2)
             }
-            if let focus, focus >= position, focus < position + unit {
+            if focus >= position, focus < position + unit {
                 focusOffset = total + (focus - position) * factor
                 items[index].isHovered = true
-            } else if let focus, focus >= position + unit, index == items.count - 1 {
+            } else if focus >= position + unit, index == items.count - 1 {
                 focusOffset = total + unit * factor
             }
             items[index].length = unit * factor
@@ -215,9 +245,22 @@ struct DockModel {
             position += unit
         }
         // Keep the point under the cursor still while its neighbors grow.
-        start = focus.map { $0 - focusOffset } ?? edge
+        start = focus - focusOffset
         length = total
         self.items = items
+    }
+
+    /// The pointer's place along the Dock, if it's over it. A magnified Dock reaches further out.
+    func focus(at pointer: CGPoint, isMagnified: Bool) -> CGFloat? {
+        let along = isVertical ? pointer.y : pointer.x
+        let across: CGFloat = switch orientation {
+        case .bottom: stage.height - pointer.y
+        case .left: pointer.x
+        case .right: stage.width - pointer.x
+        }
+        let reach = margin + (isMagnified ? max(thickness, padding + large) : thickness)
+        guard across < reach, along > edge - padding, along < edge + baseLength + padding else { return nil }
+        return min(max(along, edge), edge + baseLength)
     }
 
     private static func units(_ content: Content) -> CGFloat {
@@ -241,6 +284,7 @@ struct DockModel {
 struct DockView: View {
     let model: DockModel
     let settings: DockSettings
+    let showsLabel: Bool
     let revealed: Bool
 
     var body: some View {
@@ -249,7 +293,7 @@ struct DockView: View {
             ForEach(model.items) { item in
                 content(item)
             }
-            if let hovered = model.items.first(where: { $0.isHovered }), !hovered.label.isEmpty {
+            if showsLabel, let hovered = model.items.first(where: { $0.isHovered }), !hovered.label.isEmpty {
                 label(hovered)
             }
         }
